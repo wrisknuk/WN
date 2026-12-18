@@ -1,22 +1,22 @@
 {
-  "name": "WkoNtakt",
-  "short_name": "WkoNtakt",
-  "description": "Социальная сеть WkoNtakt от WriskNuk Corporations",
-  "start_url": "/WkoNtakt/index.html",
-  "scope": "/WkoNtakt/",
+  "name": "WNkontakt",
+  "short_name": "WNkontakt",
+  "description": "Социальная сеть WNkontakt от WriskNuk Corporations",
+  "start_url": "/WNkontakt/index.html",
+  "scope": "/WNkontakt/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#ffffff",
   "theme_color": "#4a76a8",
   "icons": [
     {
-      "src": "/WkoNtakt/logo.png",
+      "src": "/WNkontakt/logo.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/WkoNtakt/logo.png",
+      "src": "/WNkontakt/logo.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
