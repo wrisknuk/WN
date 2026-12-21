@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WNkontakt</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <link rel="icon" href="logo.png?v=1">
 <meta name="theme-color" content="#4a76a8">
 </head>
@@ -46,7 +46,6 @@
     <div class="dn" onclick="show('channels')">Каналы</div>
     <div class="dn" onclick="show('profile')">Моя страница</div>
     <div class="dn" onclick="show('about')">О нас</div>
-    <div class="dn" onclick="toggleLang()">Язык</div>
     <div class="dn" onclick="settingsDialog()">Настройки</div>
     <div class="dn" onclick="uiLogout()">Выйти</div>
   </div>
@@ -157,21 +156,13 @@ const EMAIL_DOMAIN = '@wkontakt.app';
 const CHUNK_SIZE = 500000;
 const CHUNK_THRESHOLD = 600000;
 const STORY_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_STORY_VIDEO_MS = 7000 + 200;
+const MAX_STORY_VIDEO_BYTES = 700 * 1024;
 const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 5 * 1024 * 1024;
 const MAX_PHOTOS = 6;
-const MAX_STICKERS_PER_PACK = 24;
-const MAX_STICKER_PACKS = 10;
 const REACTIONS = ['👍', '❤️', '🔥', '😂', '😮'];
 const CIRCLE_MAX_MS = 60000;
-
-let lang = localStorage.getItem('lang') || 'ru';
-const T = {
-  ru: { login:'Войти', reg:'Создать аккаунт', messages:'Сообщения', news:'Новости', channels:'Каналы', profile:'Моя страница', about:'О нас', settings:'Настройки', logout:'Выйти', lang:'Язык', start:'Начать чат', group:'＋ Группа', publish:'Опубликовать', loading:'Загрузка…', noChats:'Чатов пока нет.', noPosts:'Постов пока нет.', noWall:'Записей нет.', noChannels:'Каналов пока нет.', cancel:'Отмена', close:'Закрыть', attach:'Прикрепить', photos:'Фото (до 6)', audio:'Аудио (до 5 МБ)', video:'Видео (до 5 МБ)', voice:'Голосовое', poll:'Опрос', stickers:'Стикеры', circle:'Кружок', packs:'Паки', install:'Установить копию', yesterday:'Вчера', edited:'(изменено)', sticker:'Стикер', voiceMsg:'Голосовое сообщение', photo:'Фото', message:'Сообщение', audioWord:'Аудио', fileWord:'файл', author:'Автор', post:'Пост', reply:'Ответить', edit:'Изменить', del:'Удалить', saved:'Сохранено', status:'Статус', editProfile:'Редактировать профиль', write:'Написать', back:'Назад', subscribe:'Подписаться', subscribed:'Вы подписаны', createChannel:'Создать канал', channel:'Канал', subscribers:'подписчиков', yourChannel:'ваш канал', channelName:'Название канала', channelHandle:'Ник канала', channelAbout:'Описание', channelPhoto:'Фото канала', postText:'Текст поста', pollQ:'Вопрос', pollOpts:'Варианты', newStory:'Новая история', storyHint:'Тап — следующая история', theme:'Тема', light:'Светлая', dark:'Тёмная', wall:'Обои чатов', pickWall:'Выбрать обои', resetWall:'Сбросить', name:'Имя', username:'Юзернейм', delMsg:'Удалить сообщение?', delPost:'Удалить пост?', delPack:'Удалить пак?', delGroup:'Удалить группу?', leaveGroup:'Выйти из группы', groupSettings:'Настройки группы', groupPhoto:'Фото группы', members:'Участники', createGroup:'Новая группа', groupName:'Название группы', groupMembers:'Участники: ники через запятую', nickPh:'Ник', namePh:'Имя (для регистрации)', passPh:'Пароль', searchPh:'Ник пользователя', wallPh:'Что нового?', msgPh:'Сообщение…', errPrefix:'Ошибка: ' },
-  en: { login:'Log in', reg:'Create account', messages:'Messages', news:'News', channels:'Channels', profile:'My page', about:'About', settings:'Settings', logout:'Log out', lang:'Language', start:'Start chat', group:'＋ Group', publish:'Publish', loading:'Loading…', noChats:'No chats yet.', noPosts:'No posts yet.', noWall:'No posts.', noChannels:'No channels yet.', cancel:'Cancel', close:'Close', attach:'Attach', photos:'Photos (up to 6)', audio:'Audio (up to 5 MB)', video:'Video (up to 5 MB)', voice:'Voice', poll:'Poll', stickers:'Stickers', circle:'Circle', packs:'Packs', install:'Install copy', yesterday:'Yesterday', edited:'(edited)', sticker:'Sticker', voiceMsg:'Voice message', photo:'Photo', message:'Message', audioWord:'Audio', fileWord:'file', author:'Author', post:'Post', reply:'Reply', edit:'Edit', del:'Delete', saved:'Saved', status:'Status', editProfile:'Edit profile', write:'Message', back:'Back', subscribe:'Subscribe', subscribed:'Subscribed', createChannel:'Create channel', channel:'Channel', subscribers:'subscribers', yourChannel:'your channel', channelName:'Channel name', channelHandle:'Channel handle', channelAbout:'Description', channelPhoto:'Channel photo', postText:'Post text', pollQ:'Question', pollOpts:'Options', newStory:'New story', storyHint:'Tap — next story', theme:'Theme', light:'Light', dark:'Dark', wall:'Chat wallpaper', pickWall:'Choose wallpaper', resetWall:'Reset', name:'Name', username:'Username', delMsg:'Delete message?', delPost:'Delete post?', delPack:'Delete pack?', delGroup:'Delete group?', leaveGroup:'Leave group', groupSettings:'Group settings', groupPhoto:'Group photo', members:'Members', createGroup:'New group', groupName:'Group name', groupMembers:'Members: usernames separated by commas', nickPh:'Username', namePh:'Name (for sign-up)', passPh:'Password', searchPh:'Username', wallPh:"What's new?", msgPh:'Message…', errPrefix:'Error: ' }
-};
-function t(k) { return (T[lang] && T[lang][k]) || T.ru[k] || k; }
-function toggleLang() { lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('lang', lang); location.reload(); }
 
 const $ = id => document.getElementById(id);
 const me = { idToken:'', uid:'', name:'', username:'', status:'', avatar:'' };
@@ -191,7 +182,7 @@ function el(tag, cls, html) { const d = document.createElement(tag); if (cls) d.
 function toast(m) { const x = el('div','',esc(m)); x.style.cssText='position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:8px 16px;z-index:99'; document.body.appendChild(x); setTimeout(()=>x.remove(),2600); }
 function clearNode(n) { while (n.firstChild) n.removeChild(n.firstChild); }
 function toNumber(v) { const n = Number(v); return isNaN(n) ? 0 : n; }
-function formatStamp(ts) { if (!ts) return ''; const d = new Date(ts), now = new Date(); const hm = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); const ds = new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(); if (ts >= ds) return hm; if (ts >= ds-86400000) return t('yesterday')+', '+hm; return d.getDate()+'.'+String(d.getMonth()+1).padStart(2,'0')+', '+hm; }
+function formatStamp(ts) { if (!ts) return ''; const d = new Date(ts), now = new Date(); const hm = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); const ds = new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(); if (ts >= ds) return hm; if (ts >= ds-86400000) return 'Вчера, '+hm; return d.getDate()+'.'+String(d.getMonth()+1).padStart(2,'0')+', '+hm; }
 
 function toFsValue(v) {
   if (v == null) return { nullValue: null };
@@ -267,7 +258,7 @@ async function doLogin(username, password, save) {
 async function uiLogin() {
   $('liErr').textContent = 'Вход…';
   try { await doLogin($('liUser').value, $('liPass').value, true); enterApp(); }
-  catch(e) { $('liErr').textContent = t('errPrefix') + e.message; }
+  catch(e) { $('liErr').textContent = 'Ошибка: ' + e.message; }
 }
 async function uiReg() {
   const username = $('liUser').value.trim().toLowerCase();
@@ -291,10 +282,10 @@ async function uiReg() {
     savedCreds = { u: username, p: password };
     localStorage.setItem('wk_auth', JSON.stringify(savedCreds));
     enterApp();
-  } catch(e) { $('liErr').textContent = t('errPrefix') + e.message; }
+  } catch(e) { $('liErr').textContent = 'Ошибка: ' + e.message; }
 }
 function uiLogout() { localStorage.removeItem('wk_auth'); location.reload(); }
-function enterApp() { $('login').style.display = 'none'; $('main').style.display = 'block'; updateDrawerHeader(); show('messages'); }
+function enterApp() { $('login').style.display = 'none'; $('main').style.display = 'block'; updateDrawerHeader(); show('news'); }
 function updateDrawerHeader() { $('dName').textContent = me.name || 'Без имени'; $('dUser').textContent = '@' + me.username; if (me.avatar) $('dAv').src = base64ToDataUrl(me.avatar); }
 function toggleDrawer() { $('drawer').classList.toggle('open'); }
 document.addEventListener('click', e => { const d = $('drawer'); if (!d.classList.contains('open')) return; if (d.contains(e.target)) return; if (e.target.closest && e.target.closest('.top')) return; d.classList.remove('open'); });
@@ -348,12 +339,12 @@ async function loadChats() {
     }
     chats.sort((a,b)=>b.updatedAt-a.updatedAt);
     renderChatList();
-  } catch(e) { toast(t('errPrefix') + e.message); }
+  } catch(e) { toast('Ошибка: ' + e.message); }
 }
 
 function renderChatList() {
   const box = $('chatList'); clearNode(box);
-  if (!chats.length) { box.appendChild(el('div','card dark', t('noChats'))); return; }
+  if (!chats.length) { box.appendChild(el('div','card dark', 'Чатов пока нет.')); return; }
   for (const c of chats) {
     const row = el('div','ch-item');
     const av = document.createElement('img'); av.className = 'av'; if (c.avatar) av.src = base64ToDataUrl(c.avatar); row.appendChild(av);
@@ -389,7 +380,7 @@ async function startChat(username) {
     await fsSet('userChats/'+otherUid+'/chats/'+chatId, { otherUid:me.uid, otherName:me.name, otherAvatar:me.avatar, lastText:'', updatedAt:now });
     $('etSearch').value = '';
     openChat(chatId);
-  } catch(e) { $('chatErr').textContent = t('errPrefix') + e.message; }
+  } catch(e) { $('chatErr').textContent = 'Ошибка: ' + e.message; }
 }
 
 function parseMessage(id, f) {
@@ -420,7 +411,6 @@ function openChat(chatId) {
     }).catch(()=>{});
   }
   refreshChat(); clearInterval(chatTimer); chatTimer = setInterval(refreshChat, 4000);
-  applyChatWallToOpen();
 }
 function closeChat() { clearInterval(chatTimer); currentChat = null; $('chatScreen').classList.remove('open'); loadChats(); }
 function reloadChat() { chatFullyLoaded = false; refreshChat(); }
@@ -447,7 +437,7 @@ async function refreshChat() {
     let added = false;
     for (const d of fresh) { if (!messages.some(m=>m.id===d.id)) { messages.push(parseMessage(d.id, d.fields)); added = true; } }
     if (added) { messages.sort((a,b)=>a.createdAt-b.createdAt); lastMessageTs = Math.max(...messages.map(m=>m.createdAt)); await fillPollData(messages); renderMessages(true); }
-  } catch(e) { toast(t('errPrefix') + e.message); }
+  } catch(e) { toast('Ошибка: ' + e.message); }
 }
 
 async function fillPollData(list) {
@@ -520,7 +510,7 @@ function cancelBar() { messageBarMode=''; replyTarget=null; $('replyBar').style.
 
 async function deleteMessage(m) {
   if (!confirm('Удалить сообщение?')) return;
-  try { await fsDelete('chats/'+currentChat.id+'/messages/'+m.id); fsDelete('pollVotes/'+currentChat.id+'__'+m.id).catch(()=>{}); fsDelete('reactions/'+currentChat.id+'__'+m.id).catch(()=>{}); deleteMediaRef(m.audio); deleteMediaRef(m.video); deleteMediaRef(m.circle); messages = messages.filter(x=>x.id!==m.id); renderMessages(false); } catch(e) { toast(t('errPrefix')+e.message); }
+  try { await fsDelete('chats/'+currentChat.id+'/messages/'+m.id); fsDelete('pollVotes/'+currentChat.id+'__'+m.id).catch(()=>{}); fsDelete('reactions/'+currentChat.id+'__'+m.id).catch(()=>{}); deleteMediaRef(m.audio); deleteMediaRef(m.video); deleteMediaRef(m.circle); messages = messages.filter(x=>x.id!==m.id); renderMessages(false); } catch(e) { toast('Ошибка: '+e.message); }
 }
 
 function newPending() { return { images:[], thumb:'', voice:null, audio:null, audioName:'', video:null, videoName:'', videoThumb:'', circle:null, circleThumb:'', poll:null, sticker:'' }; }
@@ -677,7 +667,7 @@ async function deletePost(p) { if (!confirm('Удалить пост?')) return;
 async function publishWallPost() {
   const text = $('wallText').value.trim();
   if (!text && !pending) return;
-  const data = { text, images:pending?pending.images.slice():[], thumb:pending?pending.thumb:'', voice:pending?pending.voice:null, audio:pending?pending.audio:null, audioName:pending?pending.audioName:'', video:pending?pending.video:null, videoName:pending?pending.videoName:'', videoThumb:pending?pending.videoThumb:'', circle:pending?pending.circle:null, circleThumb:pending?pending.circleThumb:'', poll:pending?pending.poll:null };
+  const data = { text, images:pending?pending.images.slice():[], thumb:pending?pending.thumb:'', voice:pending?pending.voice:null, audio:pending?pending.audio:null, audioName:pending?pending.audioName:'', video:pending?pending.video:null, videoName:pending?pending.videoName:'', videoThumb:pending?pending.videoThumb:'', poll:pending?pending.poll:null };
   $('wallText').value=''; pending=null; updateAttachHint();
   try {
     const now = Date.now();
@@ -723,16 +713,115 @@ async function openUserProfile(uid) {
   const row = el('div','row'); row.style.clear='both'; row.style.marginTop='10px';
   const bw = el('button','btn','Написать'); bw.onclick = async () => { try { const otherUid = uid; const a = me.uid < otherUid ? me.uid : otherUid; const b = me.uid < otherUid ? otherUid : me.uid; const chatId = 'dm_'+a+'_'+b; await fsSet('chats/'+chatId, { members:{ [me.uid]:true, [otherUid]:true }, updatedAt:Date.now() }); await fsSet('userChats/'+me.uid+'/chats/'+chatId, { otherUid, otherName:u.name, otherAvatar:u.avatar, lastText:'', updatedAt:Date.now() }); await fsSet('userChats/'+otherUid+'/chats/'+chatId, { otherUid:me.uid, otherName:me.name, otherAvatar:me.avatar, lastText:'', updatedAt:Date.now() }); show('messages'); openChat(chatId); } catch(e) { toast(e.message); } };
   row.appendChild(bw); card.appendChild(row); area.appendChild(card);
-  const wallBox = el('div',''); area.appendChild(wallBox);
-  loadWall(uid, wallBox.id || (wallBox.id = 'userWallBox'));
+  const wallBox = el('div',''); wallBox.id = 'userWallBox'; area.appendChild(wallBox);
+  loadWall(uid, 'userWallBox');
   show('user');
 }
 
-async function loadStories() { try { const docs = await fsQuery({ col:'stories', order:'createdAt', dir:'DESCENDING', limit:50 }); const now = Date.now(); const box = $('stories'); clearNode(box); const valid = docs.filter(d => now - toNumber(d.fields.createdAt) <= STORY_TTL_MS); if (!valid.length) return; const row = el('div','card row'); row.style.overflowX='auto'; valid.forEach(d => { const s = { id:d.id, authorId:d.fields.authorId||'', authorName:d.fields.authorName||'', type:d.fields.type||'photo', createdAt:toNumber(d.fields.createdAt) }; const b = el('button','btn gray', esc(s.authorName||'История')); b.onclick = () => openStory(s); row.appendChild(b); }); box.appendChild(row); } catch(e) {} }
-async function openStory(s) { const media = await fsGet('storyMedia/'+s.id); viewStories = [ { s, media } ]; storyIndex = 0; $('storyView').style.display='flex'; renderStory(); }
-function renderStory() { const box = $('svBox'); clearNode(box); if (!viewStories.length) { hideStory(); return; } const it = viewStories[storyIndex]; $('svCounter').textContent = (storyIndex+1)+' / '+viewStories.length; if (it.s.type === 'video') { const v = document.createElement('video'); v.src = base64ToDataUrl(it.media.media, 'video/mp4'); v.autoplay = true; v.controls = true; box.appendChild(v); } else { const img = document.createElement('img'); img.src = base64ToDataUrl(it.media.media); box.appendChild(img); } }
+/* ===== ИСТОРИИ ===== */
+async function loadStories() {
+  const box = $('stories');
+  clearNode(box);
+  try {
+    const docs = await fsQuery({ col:'stories', order:'createdAt', dir:'DESCENDING', limit:50 });
+    const now = Date.now();
+    const valid = docs.filter(d => now - toNumber(d.fields.createdAt) <= STORY_TTL_MS);
+    if (!valid.length) { box.appendChild(el('div','card dark','Историй пока нет.')); return; }
+    const header = el('div','card');
+    header.style.display = 'flex';
+    header.style.alignItems = 'center';
+    header.style.gap = '10px';
+    const plus = el('button','btn gray','＋ История');
+    plus.onclick = storySourceDialog;
+    header.appendChild(plus);
+    const row = el('div','row');
+    row.style.overflowX = 'auto';
+    row.style.flex = '1';
+    for (const d of valid) {
+      const s = { id:d.id, authorId:d.fields.authorId||'', authorName:d.fields.authorName||'', type:d.fields.type||'photo', createdAt:toNumber(d.fields.createdAt) };
+      const b = el('button','btn gray', esc(s.authorName||'История'));
+      b.onclick = () => openStory(s);
+      row.appendChild(b);
+    }
+    header.appendChild(row);
+    box.appendChild(header);
+  } catch(e) { box.appendChild(el('div','card dark','Историй пока нет.')); }
+}
+
+function storySourceDialog() {
+  modal('Новая история', null, [
+    { t:'Фото', cb: () => { pickStory('photo'); return false; } },
+    { t:'Видео (до 7 сек)', cb: () => { pickStory('video'); return false; } },
+    { t:'Отмена' }
+  ]);
+}
+
+function pickStory(kind) {
+  const input = $('filePick');
+  input.accept = kind === 'photo' ? 'image/*' : 'video/*';
+  input.onchange = async () => {
+    if (!input.files.length) return;
+    const file = input.files[0];
+    input.value = '';
+    try {
+      if (kind === 'photo') {
+        const b64 = await compressImage(file, 720, 82);
+        if (!b64) { toast('Не удалось обработать фото'); return; }
+        await publishStory('photo', b64, '');
+        toast('История опубликована');
+        loadStories();
+      } else {
+        const dur = await getVideoDuration(file);
+        if (dur > 7.2) { toast('Видео дольше 7 секунд'); return; }
+        const raw = await fileToB64(file);
+        if (raw.length > MAX_STORY_VIDEO_BYTES * 4 / 3) { toast('Видео больше 700 КБ'); return; }
+        const thumb = await getVideoThumbnail(file);
+        await publishStory('video', raw, thumb);
+        toast('История опубликована');
+        loadStories();
+      }
+    } catch(e) { toast('Ошибка: ' + e.message); }
+  };
+  input.click();
+}
+
+async function publishStory(type, media, thumb) {
+  const fields = { media, thumb: thumb||'' };
+  const id = await fsPost('storyMedia', fields);
+  await fsSet('stories/'+id, { authorId:me.uid, authorName:me.name, type, createdAt: Date.now() });
+}
+
+async function openStory(s) {
+  try {
+    const media = await fsGet('storyMedia/'+s.id);
+    viewStories = [ { s, media } ];
+    storyIndex = 0;
+    $('storyView').style.display = 'flex';
+    renderStory();
+  } catch(e) { toast('Ошибка: ' + e.message); }
+}
+
+function renderStory() {
+  const box = $('svBox');
+  clearNode(box);
+  if (!viewStories.length) { hideStory(); return; }
+  const it = viewStories[storyIndex];
+  $('svCounter').textContent = (storyIndex+1)+' / '+viewStories.length;
+  if (it.s.type === 'video') {
+    const v = document.createElement('video');
+    v.src = base64ToDataUrl(it.media.media, 'video/mp4');
+    v.autoplay = true;
+    v.controls = true;
+    v.onended = nextStory;
+    box.appendChild(v);
+  } else {
+    const img = document.createElement('img');
+    img.src = base64ToDataUrl(it.media.media);
+    box.appendChild(img);
+  }
+}
 function nextStory() { storyIndex++; if (storyIndex >= viewStories.length) hideStory(); else renderStory(); }
-function hideStory() { $('storyView').style.display='none'; clearNode($('svBox')); }
+function hideStory() { $('storyView').style.display = 'none'; clearNode($('svBox')); }
 
 function modal(title, bodyNode, buttons) {
   const box = $('mbox'); clearNode(box);
@@ -743,17 +832,16 @@ function modal(title, bodyNode, buttons) {
 }
 function hideModal() { $('modal').style.display = 'none'; clearNode($('mbox')); }
 
-function settingsDialog() { const box = el('div'); box.innerHTML = '<div class="frow">Тема</div><div class="row"><button class="btn gray grow" onclick="document.body.style.background=\'#fff\'">Светлая</button><button class="btn gray grow" onclick="document.body.style.background=\'#e7ebf0\'">Тёмная</button></div>'; modal('Настройки', box, [{ t:'Готово' }]); }
+function settingsDialog() { modal('Настройки', null, [{ t:'Готово' }]); }
 function createGroupDialog() { const box = el('div'); box.innerHTML = '<div class="frow"><input id="gTitle" placeholder="Название группы"></div><div class="frow"><input id="gMembers" placeholder="Участники: ники через запятую"></div>'; modal('Новая группа', box, [{ t:'Создать', pri:true, cb: async () => { const title = $('gTitle').value.trim(); const users = $('gMembers').value.split(/[,\s]+/).map(s=>s.trim().toLowerCase().replace(/^@/,'')).filter(Boolean); if (!title || !users.length) { toast('Заполните название и участников'); return false; } try { const members = { [me.uid]: true }; for (const un of users) { const uDoc = await fsGet('usernames/'+un); if (!uDoc.uid) throw new Error('Не найден @'+un); members[uDoc.uid] = true; } const now = Date.now(); const chatId = 'gr_'+now; await fsSet('chats/'+chatId, { type:'group', title, adminId:me.uid, members, createdAt:now, updatedAt:now }); for (const uid of Object.keys(members)) { await fsSet('userChats/'+uid+'/chats/'+chatId, { isGroup:true, otherUid:'', title, lastText:'', updatedAt:now, unread:0 }); } loadChats(); } catch(e) { toast(e.message); return false; } } }, { t:'Отмена' }]); }
 function groupInfoDialog() { modal('Группа', null, [{ t:'Настройки группы', cb:()=>{ toast('Настройки группы'); } }, { t:'Выйти из группы', cb: async () => { if (!currentChat) return; await fsDelete('userChats/'+me.uid+'/chats/'+currentChat.id); closeChat(); } }, { t:'Отмена' }]); }
 
 function renderChannelList() { const area = $('channelArea'); clearNode(area); const card = el('div','card'); const row = el('div','row'); const b = el('button','btn','Создать канал'); b.onclick = createChannelDialog; row.appendChild(b); card.appendChild(row); area.appendChild(card); (async () => { try { const docs = await fsList('channels'); const box = el('div',''); if (!docs.length) box.appendChild(el('div','card dark','Каналов пока нет.')); docs.forEach(d => { const c = { id:d.id, name:d.fields.name||'', about:d.fields.about||'', handle:d.fields.handle||'', avatar:d.fields.avatar||'', adminId:d.fields.adminId||'', subscribers:d.fields.subscribers||{}, createdAt:toNumber(d.fields.createdAt) }; const item = el('div','ch-item'); const av = document.createElement('img'); av.className='av'; if (c.avatar) av.src = base64ToDataUrl(c.avatar); item.appendChild(av); item.appendChild(el('div','grow','<div class="blue" style="font-weight:600">'+esc(c.name||'Канал')+(c.handle?' · @'+esc(c.handle):'')+'</div><div class="small">'+esc(c.about||'')+'</div>')); item.onclick = () => openChannel(c.id); box.appendChild(item); }); area.appendChild(box); } catch(e) { toast(e.message); } })(); }
-function createChannelDialog() { const box = el('div'); box.innerHTML = '<div class="frow"><input id="chName" placeholder="Название канала"></div><div class="frow"><input id="chHandle" placeholder="Ник канала (необязательно)"></div><div class="frow"><input id="chAbout" placeholder="Описание (необязательно)"></div>'; modal('Создать канал', box, [{ t:'Создать', pri:true, cb: async () => { const name = $('chName').value.trim(); if (!name) { toast('Введите название'); return false; } try { const now = Date.now(); const id = await fsPost('channels', { name, about:$('chAbout').value.trim(), handle:$('chHandle').value.trim().toLowerCase(), adminId:me.uid, createdAt:now }); renderChannelList(); } catch(e) { toast(e.message); return false; } } }, { t:'Отмена' }]); }
+function createChannelDialog() { const box = el('div'); box.innerHTML = '<div class="frow"><input id="chName" placeholder="Название канала"></div><div class="frow"><input id="chHandle" placeholder="Ник канала (необязательно)"></div><div class="frow"><input id="chAbout" placeholder="Описание (необязательно)"></div>'; modal('Создать канал', box, [{ t:'Создать', pri:true, cb: async () => { const name = $('chName').value.trim(); if (!name) { toast('Введите название'); return false; } try { const now = Date.now(); await fsPost('channels', { name, about:$('chAbout').value.trim(), handle:$('chHandle').value.trim().toLowerCase(), adminId:me.uid, createdAt:now }); renderChannelList(); } catch(e) { toast(e.message); return false; } } }, { t:'Отмена' }]); }
 async function openChannel(id) { const area = $('channelArea'); clearNode(area); const c = await getChannel(id); currentChannel = c; const card = el('div','card'); card.appendChild(el('div','', '<div class="blue" style="font-weight:700;font-size:15px">'+esc(c.name||'Канал')+'</div><div class="small">'+esc(c.about||'')+'</div>')); const row = el('div','row'); row.style.marginTop='8px'; const b1 = el('button','btn','Подписаться'); b1.onclick = async () => { try { const f = await fsGet('channels/'+id); const subs = f.subscribers||{}; if (subs[me.uid]) delete subs[me.uid]; else subs[me.uid]=true; await fsSet('channels/'+id, { subscribers:subs }); openChannel(id); } catch(e) { toast(e.message); } }; const b2 = el('button','btn gray','Назад'); b2.onclick = renderChannelList; row.appendChild(b1); row.appendChild(b2); card.appendChild(row); area.appendChild(card); const posts = el('div',''); area.appendChild(posts); try { const docs = await fsQuery({ parent:'channelPosts/'+id, col:'posts', order:'createdAt', dir:'DESCENDING', limit:30 }); if (!docs.length) posts.appendChild(el('div','card dark','Постов в канале пока нет.')); docs.forEach(d => { const p = parsePost(d.id, d.fields); p.channelId = id; p.isChannel = true; p.authorName = c.name; p.channelAvatar = c.avatar; posts.appendChild(renderPostCard(p)); }); } catch(e) { posts.appendChild(el('div','card dark','Постов в канале пока нет.')); } }
 
-function applyChatWallToOpen() { }
-function selPack(v) { currentPackId = v; }
 function toggleStickerPanel() { const p = $('stickPanel'); p.style.display = p.style.display === 'block' ? 'none' : 'block'; }
+function selPack(v) { currentPackId = v; }
 function stickerPackMenu() { modal('Паки', null, [{ t:'Закрыть' }]); }
 function installCurrentPublicPack() { toast('Установлено'); }
 
@@ -769,7 +857,6 @@ window.reloadChat = reloadChat;
 window.doSend = doSend;
 window.attachMenu = attachMenu;
 window.cancelBar = cancelBar;
-window.toggleLang = toggleLang;
 window.settingsDialog = settingsDialog;
 window.createGroupDialog = createGroupDialog;
 window.publishWallPost = publishWallPost;
